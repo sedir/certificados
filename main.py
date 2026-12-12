@@ -1,13 +1,30 @@
 import os
 import gettext
-import PySimpleGUI as sg
+import FreeSimpleGUI as sg
 import matplotlib.font_manager as fontman
 import pandas as pd
 import locale
 
 from utils import certificate
 
-gt = gettext.translation('main', localedir='locale', languages=[locale.getlocale()[0]], fallback=True)
+
+
+def ui_languages():
+    # On Linux and macOS gettext picks the language from LANGUAGE, LC_ALL,
+    # LC_MESSAGES or LANG by itself. Where none is set (usually Windows),
+    # ask the OS for its locale instead.
+    if any(os.environ.get(var) for var in ('LANGUAGE', 'LC_ALL', 'LC_MESSAGES', 'LANG')):
+        return None
+    try:
+        locale.setlocale(locale.LC_ALL, '')
+    except locale.Error:
+        return None
+    lang = locale.getlocale()[0]
+    return [lang] if lang else None
+
+
+gt = gettext.translation('main', localedir=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'locale'),
+                         languages=ui_languages(), fallback=True)
 gt.install()
 
 font_list = sorted(fontman.findSystemFonts(fontpaths=None, fontext='ttf'))
@@ -45,7 +62,7 @@ col_right = [[sg.Text(_('Preview:'))],
 
 layout = [
     [sg.Column(col_left), sg.Column(col_right)],
-    [sg.OK(), sg.Cancel(_('Close'))],
+    [sg.Button(_('Generate'), key='Generate'), sg.Button(_('Close'), key='Close')],
 ]
 
 window = sg.Window(_("Mass certificate generator")).Layout(layout)
@@ -58,7 +75,7 @@ while True:
     event, values = window.Read(timeout=300)
     if current_values is None:
         current_values = values
-    if event is None:
+    if event in (None, 'Close'):
         break
 
     path = values['path_model']
@@ -88,14 +105,14 @@ while True:
                                                     values['slider_y'], values['width'], int(values['slider_font']),
                                                     int(values['slider_linespacing']), alignment, color, values['font'],
                                                     example_data, True)
-        window.FindElement('preview').Update(data=im, size=size)
+        window['preview'].update(data=im, size=size)
 
     if event == 'Generate':
 
         if path_data and os.path.exists(path_data) and not os.path.isdir(
                 path_data) and path_output and os.path.exists(path_output) and os.path.isdir(path_output):
             for i, x in enumerate(cache[path_data]):
-                sg.OneLineProgressMeter(_('Processing certificates'), i + 1, len(cache[path_data]), 'meter',
+                sg.one_line_progress_meter(_('Processing certificates'), i + 1, len(cache[path_data]), 'meter',
                                         _('Please wait...'))
                 cert_data = certificate.generate_certificate(values['certificate_text'], cache[path].copy(),
                                                              values['slider_x'],
