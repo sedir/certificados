@@ -170,6 +170,8 @@ coverage.xml
 
 # Translations
 *.mo
+# The app ships its compiled pt_BR catalog, so keep it in the repo
+!locale/*/LC_MESSAGES/main.mo
 *.pot
 
 # Django stuff:

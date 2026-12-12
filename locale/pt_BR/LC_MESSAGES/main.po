@@ -112,3 +112,6 @@ msgstr "Processando certificados"
 #: main.py:95
 msgid "Please wait..."
 msgstr "Por favor, aguarde..."
+
+msgid "Generate"
+msgstr "Gerar"
